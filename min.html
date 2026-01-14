@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enjoy Hostel | Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <header class="bg-[#0a1128] text-white py-6 shadow-lg">
+        <div class="container mx-auto px-6 flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-widest">ENJOY <span class="text-[#d4af37] italic">Admin</span></h1>
+            <div class="flex items-center space-x-4">
+                <span id="bookingCount" class="bg-[#d4af37] px-3 py-1 rounded-full text-sm font-bold">0</span>
+                <p>Buyurtmalar</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-10">
+        <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+            <div class="p-6 bg-gray-50 border-b flex justify-between items-center">
+                <h2 class="text-xl font-bold text-[#0a1128]">Kelib tushgan buyurtmalar</h2>
+                <button onclick="window.location.reload()" class="text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-sync-alt"></i> Yangilash
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100 uppercase text-[10px] tracking-widest text-gray-600">
+                            <th class="p-4 border-b">Mijoz</th>
+                            <th class="p-4 border-b">Telefon</th>
+                            <th class="p-4 border-b">Xona turi</th>
+                            <th class="p-4 border-b">Sana / Muddat</th>
+                            <th class="p-4 border-b">Yuborilgan vaqt</th>
+                            <th class="p-4 border-b text-center">Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookingsTable">
+                        </tbody>
+                </table>
+                <div id="loader" class="text-center py-10">
+                    <i class="fas fa-spinner fa-spin text-3xl text-gray-300"></i>
+                    <p class="mt-2 text-gray-400">Yuklanmoqda...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // SIZNING FIREBASE SOZLAMALARINGIZ
+        const firebaseConfig = {
+            apiKey: "AIzaSyCcUEKKRRs-WDqXU81LZaY40N9Kv9d1fQI",
+            authDomain: "honor-2d259.firebaseapp.com",
+            projectId: "honor-2d259",
+            storageBucket: "honor-2d259.firebasestorage.app",
+            messagingSenderId: "257670227820",
+            appId: "1:257670227820:web:0a8bc5dfba7a2b24e97549"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // MA'LUMOTLARNI REAL-TIME OLISH
+        const tableBody = document.getElementById('bookingsTable');
+        const loader = document.getElementById('loader');
+        const countBadge = document.getElementById('bookingCount');
+
+        onSnapshot(collection(db, "bookings"), (snapshot) => {
+            let html = "";
+            let count = 0;
+            loader.classList.add('hidden');
+
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                count++;
+                
+                // Holatga qarab rang (Status)
+                const rowClass = data.status === "Tasdiqlandi" ? "bg-green-50" : "";
+
+                html += `
+                    <tr class="border-b hover:bg-gray-50 transition ${rowClass}">
+                        <td class="p-4 font-bold text-navy">${data.name}</td>
+                        <td class="p-4 text-blue-600 font-medium">
+                            <a href="tel:${data.phone}">${data.phone}</a>
+                        </td>
+                        <td class="p-4 text-sm text-gray-600">${data.room}</td>
+                        <td class="p-4 text-sm">
+                            <span class="block font-bold">${data.date}</span>
+                            <span class="text-xs text-gray-400">${data.duration} kun</span>
+                        </td>
+                        <td class="p-4 text-[10px] text-gray-400 uppercase">${data.created}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="updateStatus('${doc.id}')" class="text-green-500 hover:text-green-700 p-2" title="Tasdiqlash">
+                                <i class="fas fa-check-circle"></i>
+                            </button>
+                            <button onclick="deleteBooking('${doc.id}')" class="text-red-500 hover:text-red-700 p-2" title="O'chirish">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            tableBody.innerHTML = html;
+            countBadge.innerText = count;
+        });
+
+        // O'CHIRISH FUNKSIYASI
+        window.deleteBooking = async (id) => {
+            if(confirm("Haqiqatdan ham ushbu buyurtmani o'chirmoqchimisiz?")) {
+                await deleteDoc(doc(db, "bookings", id));
+            }
+        };
+
+        // STATUSNI YANGILASH (TASDIQLASH)
+        window.updateStatus = async (id) => {
+            const bookingRef = doc(db, "bookings", id);
+            await updateDoc(bookingRef, {
+                status: "Tasdiqlandi"
+            });
+            alert("Buyurtma tasdiqlandi!");
+        };
+    </script>
+</body>
+</html>
